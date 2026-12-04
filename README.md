@@ -103,3 +103,29 @@ INFO:Evento ... (Flag: enable-new-dashboard) salvo no DynamoDB.
 Vá até o console da AWS, abra o **DynamoDB**, selecione a tabela `ToggleMasterAnalytics` e clique em "Explore table items".
 
 Você verá os itens que o worker acabou de inserir.
+
+## Kubernetes (`k8s/`)
+
+Manifestos para implantar o `analytics-service` no EKS:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `namespace.yaml` | Namespace `analytics` |
+| `serviceaccount.yaml` | ServiceAccount do pod com anotação IRSA para acessar SQS/DynamoDB |
+| `configmap.yaml` | Variáveis não sensíveis (`PORT`, `AWS_REGION`, `AWS_SQS_URL`, `AWS_DYNAMODB_TABLE`) |
+| `secret.yaml` | Variáveis sensíveis em base64 (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) — **placeholders** |
+| `deployment.yaml` | Deployment com imagem do ECR, requests/limits e probes em `/health` |
+| `service.yaml` | Service `ClusterIP` na porta 8005 |
+| `ingress.yaml` | Rota `/analytics` no Nginx Ingress |
+| `kustomization.yaml` | Aplica tudo de uma vez |
+
+Antes de aplicar:
+
+1. Troque `123456789012` pelo ID da sua conta AWS na imagem (`deployment.yaml`) e na anotação `eks.amazonaws.com/role-arn` do `serviceaccount.yaml` (output do `terraform-eks-iam`).
+2. Preencha o `secret.yaml` com os valores reais (saídas do Terraform), em base64:
+   `echo -n 'valor' | base64`. Não faça commit dos valores reais.
+
+```bash
+kubectl apply -k k8s/
+kubectl -n analytics get pods,svc,ingress
+```
