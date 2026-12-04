@@ -9,5 +9,5 @@ metadata:
 data:
   PORT: "8005"
   AWS_REGION: "us-east-1"
-  AWS_SQS_URL: "https://sqs.us-east-1.amazonaws.com/123456789012/togglemaster-evaluation-events"
-  AWS_DYNAMODB_TABLE: "togglemaster-analytics-events"
+  AWS_SQS_URL: "https://sqs.us-east-1.amazonaws.com/123456789012/togglemaster-dev-evaluation-events"
+  AWS_DYNAMODB_TABLE: "togglemaster-dev-analytics-events"
