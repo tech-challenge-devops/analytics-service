@@ -1,0 +1,19 @@
+# Variante com KEDA (Opção B: conta própria, com IRSA).
+# Em vez do HPA por CPU, escala o analytics-service pelo tamanho da fila SQS, de 0 a N pods.
+#   kubectl apply -k k8s/keda
+# Pré-requisitos: KEDA instalado no cluster e a ServiceAccount keda/keda-operator
+# anotada com a role keda_irsa_role_arn (output do terraform-eks-infra).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../
+  - scaledobject.yaml
+patches:
+  # O KEDA cria o próprio HPA; os dois juntos brigariam pelo número de réplicas.
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: analytics-service
+        namespace: analytics

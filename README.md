@@ -129,3 +129,45 @@ Antes de aplicar:
 kubectl apply -k k8s/
 kubectl -n analytics get pods,svc,ingress
 ```
+
+## 🐳 Docker
+
+Imagem multi-stage (compilação separada da execução), rodando como usuário sem
+privilégios (UID 10001) e com `HEALTHCHECK` em `/health`.
+
+```bash
+docker build -t analytics-service .
+docker run --rm -p 8005:8005 --env-file .env analytics-service
+```
+
+Para subir o ecossistema inteiro (5 serviços + bancos), use o `docker-compose.yml`
+do repositório raiz do projeto.
+
+## ☸️ Kubernetes
+
+Os manifestos ficam em `k8s/` (namespace `analytics`) e são aplicados com Kustomize:
+
+```bash
+cd k8s
+kustomize edit set image analytics-service=<conta>.dkr.ecr.us-east-1.amazonaws.com/analytics-service:<tag>
+kubectl apply -k .
+```
+
+Antes de aplicar, troque os placeholders de `secret.yaml`, `configmap.yaml` e
+`serviceaccount.yaml` pelos valores de `terraform output` no
+`terraform-eks-infra`. Não faça commit de segredos reais.
+
+**Escalabilidade**, duas opções:
+
+- **HPA por CPU** (padrão, `hpa.yaml`, funciona no AWS Academy): de 1 a 5 pods
+  com CPU média acima de 70%. Quando a fila enche, o worker processa mais
+  mensagens, a CPU sobe e o HPA cria pods.
+- **KEDA pela fila** (`k8s/keda/`, Opção B): escala de 0 a 10 pods conforme o
+  número de mensagens no SQS (5 por pod). Troca o HPA pelo ScaledObject:
+
+  ```bash
+  kubectl apply -k k8s/keda
+  ```
+
+**Desenvolvimento local:** `AWS_SQS_ENDPOINT_URL` e `AWS_DYNAMODB_ENDPOINT_URL`
+(opcionais) apontam o boto3 para o LocalStack e o DynamoDB Local do docker compose.
