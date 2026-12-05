@@ -30,8 +30,12 @@ if not all([AWS_REGION, SQS_QUEUE_URL, DYNAMODB_TABLE_NAME]):
 # Criamos a sessão uma vez
 try:
     session = boto3.Session(region_name=AWS_REGION)
-    sqs_client = session.client("sqs")
-    dynamodb_client = session.client("dynamodb")
+    # Endpoints opcionais para desenvolvimento local (docker compose com
+    # ElasticMQ e DynamoDB Local). Em produção ficam vazios e o boto3 usa a AWS.
+    sqs_client = session.client("sqs", endpoint_url=os.getenv("AWS_SQS_ENDPOINT_URL") or None)
+    dynamodb_client = session.client(
+        "dynamodb", endpoint_url=os.getenv("AWS_DYNAMODB_ENDPOINT_URL") or None
+    )
     log.info(f"Clientes Boto3 inicializados na região {AWS_REGION}")
 except NoCredentialsError:
     log.critical("Credenciais da AWS não encontradas. Verifique seu ambiente.")
